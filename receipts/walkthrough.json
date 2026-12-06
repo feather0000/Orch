@@ -1,0 +1,29 @@
+{
+    "task":  "tasks/walkthrough.md",
+    "status":  "done",
+    "files_changed":  [
+                          ".gitignore",
+                          "examples/walkthrough/README.md",
+                          "examples/walkthrough/run_demo.py",
+                          "examples/walkthrough/mock_agent.py",
+                          "examples/walkthrough/fixtures/agents.live.toml",
+                          "examples/walkthrough/fixtures/agents.mock.toml",
+                          "examples/walkthrough/fixtures/brew.py",
+                          "examples/walkthrough/fixtures/brew-card.md",
+                          "examples/walkthrough/fixtures/brew-card-fix1.md",
+                          "examples/walkthrough/fixtures/pour-timer.md",
+                          "examples/walkthrough/fixtures/roast-notes.md",
+                          "examples/walkthrough/fixtures/recipe-engine.md",
+                          "examples/walkthrough/fixtures/scale-check.md",
+                          "examples/walkthrough/fixtures/hello-brew.md",
+                          "examples/walkthrough/fixtures/check.md",
+                          "examples/walkthrough/fixtures/recheck.md",
+                          "receipts/walkthrough.json"
+                      ],
+    "tests":  {
+                  "command":  "python -m unittest tests.test_example_walkthrough -v",
+                  "passed":  true,
+                  "summary":  "14 项通过。python -m unittest discover -s tests 共运行 284 项，4 项原有失败或错误，4 项跳过，无新增失败。"
+              },
+    "notes":  "默认沙盒快跑耗时 26.3 秒，覆盖 8 幕、32 次 orch 调用、16 条运行记录、4 条任务线和 3 轮审查。theater 实跑 8 幕，通过看板 API 核对返工、交接、并行、升档与审查结论，验证了按 Enter 关闭看板和 --clean 删除沙盒。看板验收覆盖接口与进程生命周期，页面未逐屏人工复核。live 只验证了拒绝确认后退出，未发起计费调用。\n\n完整测试集运行 284 项，4 项跳过，2 项失败和 2 项错误。修改前已复现同一组原有问题：test_audio.TestStems 缺少分轨，test_audio.TestFinal.test_muxed 缺少成片，test_console.SessionPoolTest.test_import_has_no_side_effects 的子进程输出因 CP932 解码失败而缺失，test_demo.TestDemoStatic.test_no_personal_info 将环境用户名与页面通用词匹配。已有测试和 orch.py 保持原样。\n\nWindows 初跑发现 orch stop 返回 stopped 时，演员进程可能仍占用日志，导致 clear 报 WinError 32。模拟慢任务现在响应 orch 写下的停止标记，由 worker 正常收尾。Git 只读对象在沙盒重建和清理时按需去除只读属性。orch 的 created 字段只有秒级精度，快跑在有先后依赖的验收和审查命令之间遇到同秒时会等到下一秒，保证看板和验收按顺序读取。\n\n文案按设计验收清单 G 核对了首句、动词提示、报错下一步和术语。序幕用流程第 0 步，日常跟踪与归档沿用所处的第 5 步和第 7 步。保留带 $ 的实际完整命令，真跑预算按所选幕次统计。演习及验收期间主仓库受监测目录和真实 ORCH_APP_DIR 的隔离已通过测试。验收结束后只在根目录 receipts/ 写入本交付回执。\n\n以下为 python examples/walkthrough/run_demo.py --pace fast --headless 的实际输出前 40 行。\n\norch 自动化演习 · 虚拟项目 brew（模拟模式 · 0 费用） (ง •̀_•́)ง\n沙盒目录  <沙盒>\n$ git init -b main --template=\nInitialized empty Git repository in <沙盒>/.git/\n$ git config --local user.name \"orch walkthrough\"\n$ git config --local user.email walkthrough@example.invalid\n$ git add -- brew.py\n$ git commit -m \"Seed brew timer\"\n[main (root-commit) 0acadb2] Seed brew timer\n 1 file changed, 11 insertions(+)\n create mode 100644 brew.py\n\n── 序幕 · 通电与试音 · 流程第 0 步（准备） ──\n$ python <仓库>\\orch.py --root <沙盒> init\n✓ 初始化完成：<沙盒>\n  + tasks/_TEMPLATE.md\n  + CLAUDE.md（追加了工作流说明）\n  + .gitignore\n下一步：python orch.py doctor\n$ python <仓库>\\orch.py --root <沙盒> doctor\nPython  3.14.2  ✓\n项目    <沙盒>\ngit     ✓ git\n\nagents:\n  ✓ codex            执行与返工\n      python <仓库>\\examples\\walkthrough\\mock_agent.py codex\n  ✓ gemini           方案、调研与验收\n      python <仓库>\\examples\\walkthrough\\mock_agent.py gemini {prompt_file}\n  ✓ deepseek         接手与调研\n      python <仓库>\\examples\\walkthrough\\mock_agent.py deepseek {prompt_file}\n  ✓ claude-review    分支审查\n      python <仓库>\\examples\\walkthrough\\mock_agent.py claude-review\n\n分道（派活单写「类型：复杂/简单/调研」，或 dispatch --lane）：\n  simple     codex → deepseek\n  research   codex → gemini+deepseek\n  complex    codex → @commander\n\n全部就绪"
+}

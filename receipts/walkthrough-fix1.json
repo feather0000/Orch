@@ -1,0 +1,15 @@
+{
+  "task": "tasks/walkthrough-fix1.md",
+  "status": "done",
+  "files_changed": [
+    "examples/walkthrough/run_demo.py",
+    "examples/walkthrough/README.md",
+    "examples/walkthrough/fixtures/scan.md"
+  ],
+  "tests": {
+    "command": "python -m unittest tests.test_example_walkthrough -v",
+    "passed": true,
+    "summary": "16 项全部通过，耗时 46.124 秒。"
+  },
+  "notes": "按派活单指定格式保留确认提示中的半角方括号和末尾空格，以及命令中的半角符号。另核对了 --clean 拒绝清理非空外部目录、空目录和已标记沙盒可重建、真跑空选集在确认前退出、端口耗尽与序幕失败的文案、建仓命令失败时的完整回显。真跑验证覆盖额度确认和空选集。\n\nNO_COLOR=1，使用 --pace fast --headless --only 0,3,5 采集的第 3 幕全文\n\n── 第 3 幕 · 额度告急，三条分道自动分流 · 流程第 5 步 ──\n$ orch dispatch tasks/pour-timer.md\n  │   道：simple  codex → deepseek（额度不够时自动往后交）\n  │ ✓ 已在后台启动  id=1206-175240-107  agent=codex\n  │   查看：python orch.py logs 1206-175240-107 -f    等待：python orch.py wait 1206-175240-107\n$ orch wait 1206-175240-107 --timeout 120\n  │ ↪ 1206-175240-107 [codex] 额度用完，已交给 deepseek  id=1206-175241-a8c\n  │ \n  │ ✓ 1206-175241-a8c  [deepseek]  done  用时 0s\n  │   回执：receipts/pour-timer.json\n  │   日志：logs/1206-175241-a8c-deepseek.log\n  │   回执状态：done\n\n↪ 简单单只派 1 次，额度耗尽后无需手动重派。\n\n✓ DeepSeek 按交接说明完成了剩余工作。\n\n↷ 调研单（类型：调研）：Codex 额度冷却中，跳过，交给 Gemini 和 DeepSeek 并行。\n$ orch dispatch tasks/roast-notes.md\n  │ ↷ 跳过 codex：运行中报额度用完（预计 12-06 18:52 恢复）\n  │ ✓ 已在后台启动  id=1206-175243-5bf  agent=gemini\n  │   查看：python orch.py logs 1206-175243-5bf -f    等待：python orch.py wait 1206-175243-5bf\n  │ ✓ 已在后台启动  id=1206-175243-fcb  agent=deepseek\n  │   查看：python orch.py logs 1206-175243-fcb -f    等待：python orch.py wait 1206-175243-fcb\n$ orch wait 1206-175243-5bf 1206-175243-fcb --timeout 120\n  │ \n  │ ✓ 1206-175243-5bf  [gemini]  done  用时 0s\n  │   回执：receipts/roast-notes.gemini.json\n  │   日志：logs/1206-175243-5bf-gemini.log\n  │   回执状态：done\n  │ \n  │ ✓ 1206-175243-fcb  [deepseek]  done  用时 0s\n  │   回执：receipts/roast-notes.deepseek.json\n  │   日志：logs/1206-175243-fcb-deepseek.log\n  │   回执状态：done\n\n✓ Gemini 和 DeepSeek 已各交付 1 份调研和 1 份回执。\n$ orch dispatch tasks/recipe-engine.md\n  │ ↷ 跳过 codex：运行中报额度用完（预计 12-06 18:52 恢复）\n  │ ↩ 按分工交还主控 Claude：tasks/recipe-engine.md（complex 道）\n  │   主控请在自己的会话里直接完成这张单。\n\n↩ 复杂单到此停止分派（退出码 4），由主控接着处理。\n$ orch quota\n  │   codex            运行中报额度用完（预计 12-06 18:52 恢复）\n  │   gemini           可用\n  │   deepseek         可用\n  │   claude-review    可用\n$ orch quota --clear codex\n  │ ✓ 已清除 codex 的额度记录"
+}

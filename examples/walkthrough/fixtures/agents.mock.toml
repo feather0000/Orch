@@ -1,0 +1,41 @@
+[settings]
+auto_dashboard = false
+skills_index = "{builtin_skills}"
+max_review_rounds = 2
+default_plan_agent = "gemini"
+default_review_agent = "claude-review"
+commander = "claude"
+
+[settings.lanes]
+simple = ["codex", "deepseek"]
+research = ["codex", "gemini+deepseek"]
+complex = ["codex", "@commander"]
+
+[agents.codex]
+label = "ChatGPT (Codex)"
+role = "执行与返工"
+color = "#C9C3F0"
+cmd = [@PYTHON@, @MOCK_AGENT@, "codex"]
+
+[agents.codex.tiers]
+light = ["--effort", "low"]
+standard = ["--effort", "medium"]
+heavy = ["--effort", "high"]
+
+[agents.gemini]
+label = "Gemini"
+role = "方案、调研与验收"
+color = "#9B7BFF"
+cmd = [@PYTHON@, @MOCK_AGENT@, "gemini", "{prompt_file}"]
+
+[agents.deepseek]
+label = "DeepSeek"
+role = "接手与调研"
+color = "#3E6FDB"
+cmd = [@PYTHON@, @MOCK_AGENT@, "deepseek", "{prompt_file}"]
+
+[agents.claude-review]
+label = "Claude Review"
+role = "分支审查"
+color = "#C9694A"
+cmd = [@PYTHON@, @MOCK_AGENT@, "claude-review"]

@@ -1,0 +1,36 @@
+[settings]
+auto_dashboard = false
+skills_index = "{builtin_skills}"
+max_review_rounds = 2
+default_plan_agent = "gemini"
+default_review_agent = "claude-review"
+commander = "claude"
+
+[settings.lanes]
+simple = ["codex", "deepseek"]
+research = ["codex", "gemini+deepseek"]
+complex = ["codex", "@commander"]
+
+[agents.codex]
+label = "ChatGPT (Codex)"
+role = "执行"
+color = "#C9C3F0"
+cmd = ["codex", "exec", "-s", "workspace-write", "--color", "never", "-"]
+
+[agents.gemini]
+label = "Gemini (Antigravity)"
+role = "方案"
+color = "#9B7BFF"
+cmd = ["agy", "-p", "Read the file {prompt_file} and carry out the task described in it."]
+
+[agents.deepseek]
+label = "DeepSeek"
+role = "后备"
+color = "#3E6FDB"
+cmd = ["dsh", "--profile", "headless", "--patch", "{builtin_dsh_patch}", "Read the file {prompt_file} and carry out the task described in it."]
+
+[agents.claude-review]
+label = "Claude Review"
+role = "只读审查"
+color = "#C9694A"
+cmd = ["claude", "-p", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]
