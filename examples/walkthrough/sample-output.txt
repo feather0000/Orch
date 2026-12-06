@@ -1,0 +1,322 @@
+orch 自动化演习 · 虚拟项目 brew · 模拟（mock · 0 费用） (ง •̀_•́)ง
+沙盒目录  <沙盒>
+下面的 python orch.py 都在沙盒里运行，实际命令还带 --root <沙盒>。
+
+── 序幕 · 通电与试音 · 准备 ──
+$ python orch.py init
+  │ ✓ 初始化完成：<沙盒>
+  │   + tasks/_TEMPLATE.md
+  │   + CLAUDE.md（追加了工作流说明）
+  │   + .gitignore
+  │ 下一步：python orch.py doctor
+$ python orch.py doctor
+  │ Python  3.14.2  ✓
+  │ 项目    <沙盒>
+  │ git     ✓ git
+  │ 
+  │ agents:
+  │   ✓ codex            执行与返工
+  │       python <仓库>\examples\walkthrough\mock_agent.py codex
+  │   ✓ gemini           方案、调研与验收
+  │       python <仓库>\examples\walkthrough\mock_agent.py gemini {prompt_file}
+  │   ✓ deepseek         接手与调研
+  │       python <仓库>\examples\walkthrough\mock_agent.py deepseek {prompt_file}
+  │   ✓ claude-review    分支审查
+  │       python <仓库>\examples\walkthrough\mock_agent.py claude-review
+  │ 
+  │ 分道（派活单写「类型：复杂/简单/调研」，或 dispatch --lane）：
+  │   simple     codex → deepseek
+  │   research   codex → gemini+deepseek
+  │   complex    codex → @commander
+  │ 
+  │ 全部就绪
+$ python orch.py run selftest 演习试音
+  │ ▶ id=1207-012910-aea  agent=selftest（Ctrl+C 中止）
+  │ 
+  │ ▶ [selftest] 演习试音
+  │   cmd: python <仓库>\orch.py _echo
+  │   2026-12-07T01:29:10+00:00
+  │ 
+  │ 试音开始
+  │ 正在派活
+  │ 正在写回执
+  │ 试音完成 ✓
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:12+00:00
+  │ 
+  │ ✓ 1207-012910-aea  [selftest]  done  用时 2s
+  │   日志：logs/1207-012910-aea-selftest.log
+
+✓ 环境就绪，试音通过（耗时 2.5 秒）。
+
+── 第 1 幕 · 副指挥独立出方案 · 流程第 1–3 步 ──
+
+▸ 真实流程里，总指挥 Claude 先写方案 A，同时让 Gemini 独立出方案 B。这里只演 Gemini 这一份。
+$ python orch.py plan "给 brew 加上分段注水提示和冲煮卡片" --bg
+  │ ✓ 已在后台启动  id=1207-012912-a66  agent=gemini
+  │   查看：python orch.py logs 1207-012912-a66 -f    等待：python orch.py wait 1207-012912-a66
+$ python orch.py wait 1207-012912-a66 --timeout 120
+  │ 
+  │ ✓ 1207-012912-a66  [gemini]  done  用时 0s
+  │   输出：plans/20261207-0129-gemini.md
+  │   日志：logs/1207-012912-a66-gemini.log
+
+✓ 方案已写入 plans/20261207-0129-gemini.md。
+
+▸ 接着两份方案并排对比，写进 plans/<日期>-options.md，停下来等你裁定。演习假定你已经选好，直接进入派活。
+
+── 第 2 幕 · 派活、验收与返工 · 流程第 4–6 步 ──
+$ python orch.py dispatch tasks/brew-card.md --to codex
+  │ ✓ 已在后台启动  id=1207-012914-b77  agent=codex
+  │   查看：python orch.py logs 1207-012914-b77 -f    等待：python orch.py wait 1207-012914-b77
+$ python orch.py wait 1207-012914-b77 --timeout 120
+  │ 
+  │ ✓ 1207-012914-b77  [codex]  done  用时 0s
+  │   回执：receipts/brew-card.json
+  │   日志：logs/1207-012914-b77-codex.log
+  │   回执状态：done
+
+✓ Codex 交付第 1 版，回执 receipts/brew-card.json。
+$ python orch.py run gemini -f reviews/check.md --task tasks/brew-card.md --title 验收：格式与文案
+  │ ▶ id=1207-012915-a89  agent=gemini（Ctrl+C 中止）
+  │ 
+  │ ▶ [gemini] 验收：格式与文案
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py gemini {prompt_file}
+  │   2026-12-07T01:29:15+00:00
+  │ 
+  │ 退回：水温与 °C 之间缺少空格。
+  │ 退回：空配方缺少「请选择配方」提示。
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:16+00:00
+  │ 
+  │ ✓ 1207-012915-a89  [gemini]  done  用时 1s
+  │   日志：logs/1207-012915-a89-gemini.log
+
+↩ Gemini 退回第 1 版，指出 2 处问题：水温单位缺空格，空配方缺提示。
+$ python orch.py dispatch tasks/brew-card-fix1.md
+  │   道：simple  codex → deepseek（额度不够时自动往后交）
+  │ ✓ 已在后台启动  id=1207-012916-84d  agent=codex
+  │   查看：python orch.py logs 1207-012916-84d -f    等待：python orch.py wait 1207-012916-84d
+$ python orch.py wait 1207-012916-84d --timeout 120
+  │ 
+  │ ✓ 1207-012916-84d  [codex]  done  用时 0s
+  │   回执：receipts/brew-card-fix1.json
+  │   日志：logs/1207-012916-84d-codex.log
+  │   回执状态：done
+$ python orch.py run gemini -f reviews/recheck.md --task tasks/brew-card.md --title 验收：复查
+  │ ▶ id=1207-012917-2a1  agent=gemini（Ctrl+C 中止）
+  │ 
+  │ ▶ [gemini] 验收：复查
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py gemini {prompt_file}
+  │   2026-12-07T01:29:17+00:00
+  │ 
+  │ 通过：水温单位间距和空配方提示均已修正。
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:18+00:00
+  │ 
+  │ ✓ 1207-012917-2a1  [gemini]  done  用时 1s
+  │   日志：logs/1207-012917-2a1-gemini.log
+
+✓ 返工通过。
+
+── 第 3 幕 · 额度告急，三条分道自动分流 · 流程第 5 步 ──
+$ python orch.py dispatch tasks/pour-timer.md
+  │   道：simple  codex → deepseek（额度不够时自动往后交）
+  │ ✓ 已在后台启动  id=1207-012918-ee3  agent=codex
+  │   查看：python orch.py logs 1207-012918-ee3 -f    等待：python orch.py wait 1207-012918-ee3
+$ python orch.py wait 1207-012918-ee3 --timeout 120
+  │ ↪ 1207-012918-ee3 [codex] 额度用完，已交给 deepseek  id=1207-012918-f9a
+  │ 
+  │ ✓ 1207-012918-f9a  [deepseek]  done  用时 0s
+  │   回执：receipts/pour-timer.json
+  │   日志：logs/1207-012918-f9a-deepseek.log
+  │   回执状态：done
+
+↪ 这张单只派了 1 次：Codex 额度用完，orch 自动把它交给 DeepSeek，不用手动重派。
+
+✓ DeepSeek 按接手说明完成了剩余工作。
+
+↷ 调研单（类型：调研）：Codex 额度冷却中，跳过，交给 Gemini 和 DeepSeek 并行。
+$ python orch.py dispatch tasks/roast-notes.md
+  │ ↷ 跳过 codex：运行中报额度用完（预计 12-07 02:29 恢复）
+  │ ✓ 已在后台启动  id=1207-012920-df1  agent=gemini
+  │   查看：python orch.py logs 1207-012920-df1 -f    等待：python orch.py wait 1207-012920-df1
+  │ ✓ 已在后台启动  id=1207-012920-ad3  agent=deepseek
+  │   查看：python orch.py logs 1207-012920-ad3 -f    等待：python orch.py wait 1207-012920-ad3
+$ python orch.py wait 1207-012920-ad3 1207-012920-df1 --timeout 120
+  │ 
+  │ ✓ 1207-012920-ad3  [deepseek]  done  用时 0s
+  │   回执：receipts/roast-notes.deepseek.json
+  │   日志：logs/1207-012920-ad3-deepseek.log
+  │   回执状态：done
+  │ 
+  │ ✓ 1207-012920-df1  [gemini]  done  用时 0s
+  │   回执：receipts/roast-notes.gemini.json
+  │   日志：logs/1207-012920-df1-gemini.log
+  │   回执状态：done
+
+✓ Gemini 和 DeepSeek 已各交付 1 份调研和 1 份回执。
+$ python orch.py dispatch tasks/recipe-engine.md
+  │ ↷ 跳过 codex：运行中报额度用完（预计 12-07 02:29 恢复）
+  │ ↩ 按分工交还主控 Claude：tasks/recipe-engine.md（complex 道）
+  │   主控请在自己的会话里直接完成这张单。
+
+↩ 复杂单到此停止分派（退出码 4），由主控接着处理。
+$ python orch.py quota
+  │   codex            运行中报额度用完（预计 12-07 02:29 恢复）
+  │   gemini           可用
+  │   deepseek         可用
+  │   claude-review    可用
+$ python orch.py quota --clear codex
+  │ ✓ 已清除 codex 的额度记录
+
+── 第 4 幕 · 自动升档 · 流程第 5 步 ──
+
+▸ 这张单标了「档位：轻」，低档跑不动就自动换高一档重跑。
+$ python orch.py dispatch tasks/scale-check.md --to codex
+  │ ✓ 已在后台启动  id=1207-012923-85e  agent=codex
+  │   查看：python orch.py logs 1207-012923-85e -f    等待：python orch.py wait 1207-012923-85e
+$ python orch.py wait 1207-012923-85e --timeout 120
+  │ ↪ 1207-012923-85e [codex] 自动升档  id=1207-012923-0ee
+  │ 
+  │ ✓ 1207-012923-0ee  [codex]  done  用时 1s
+  │   回执：receipts/scale-check.json
+  │   日志：logs/1207-012923-0ee-codex.log
+  │   回执状态：done
+
+✓ 轻档回执 blocked，自动升到中档重跑后交付。
+
+── 第 5 幕 · 跟踪日志与中途喊停 · 日常 ──
+$ python orch.py run deepseek -f tasks/scan.md --title 扫描全部历史配方 --bg --no-skills
+  │ ✓ 已在后台启动  id=1207-012925-e76  agent=deepseek
+  │   查看：python orch.py logs 1207-012925-e76 -f    等待：python orch.py wait 1207-012925-e76
+$ python orch.py logs 1207-012925-e76
+  │ ▶ [deepseek] 扫描全部历史配方
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py deepseek {prompt_file}
+  │   2026-12-07T01:29:26+00:00
+  │ 
+  │ 扫描配方 · 第 1 批
+$ python orch.py wait 1207-012925-e76 --timeout 2
+  │ … 1207-012925-e76 仍在运行（已用 2s），稍后再 wait
+
+▸ 等待超时（退出码 3），任务还在跑，下面手动喊停。
+$ python orch.py stop 1207-012925-e76
+  │ ■ 已停止 1207-012925-e76
+$ python orch.py status
+  │ ID                 AGENT            类型       状态              用时  标题
+  │ 1207-012925-e76    deepseek         run      ■ stopped       3s  扫描全部历史配方
+  │ 1207-012923-0ee    codex            dispatch ✓ done          1s  电子秤归零
+  │ 1207-012923-85e    codex            dispatch ✓ done          0s  电子秤归零
+  │ 1207-012920-ad3    deepseek         dispatch ✓ done          0s  烘焙度与冲煮参数
+  │ 1207-012920-df1    gemini           dispatch ✓ done          0s  烘焙度与冲煮参数
+  │ 1207-012918-ee3    codex            dispatch ✗ failed        0s  分段注水提示  ↪ 额度用完，交给 deepseek
+  │ 1207-012918-f9a    deepseek         dispatch ✓ done          0s  分段注水提示
+  │ 1207-012917-2a1    gemini           run      ✓ done          1s  验收：复查
+  │ 1207-012916-84d    codex            dispatch ✓ done          0s  冲煮卡片返工
+  │ 1207-012915-a89    gemini           run      ✓ done          1s  验收：格式与文案
+  │ 1207-012914-b77    codex            dispatch ✓ done          0s  冲煮卡片
+  │ 1207-012912-a66    gemini           plan     ✓ done          0s  独立方案：给 brew 加上分段注水提示和冲煮卡片
+  │ 1207-012910-aea    selftest         run      ✓ done          2s  演习试音
+
+■ 已停止 1207-012925-e76，状态为 stopped。
+
+── 第 6 幕 · 分支审查与两轮护栏 · 流程第 7 步 ──
+$ git switch -c feat/brew-card
+  │ Switched to a new branch 'feat/brew-card'
+$ git add -- brew.py
+$ git commit -m "Validate brew card duration"
+  │ [feat/brew-card fa06ec8] Validate brew card duration
+  │  1 file changed, 13 insertions(+), 11 deletions(-)
+$ python orch.py review
+  │ ▶ id=1207-012930-194  agent=claude-review（Ctrl+C 中止）
+  │ 
+  │ ▶ [claude-review] 审查 feat/brew-card 第1轮
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py claude-review
+  │   2026-12-07T01:29:30+00:00
+  │ 
+  │ VERDICT: REQUEST_CHANGES
+  │ brew.py：计时应拒绝 0 秒（中）。
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:31+00:00
+  │ 
+  │ ✓ 1207-012930-194  [claude-review]  done  用时 1s
+  │   输出：reviews/20261207-0129-feat_brew-card-r1.md
+  │   日志：logs/1207-012930-194-claude-review.log
+  │   审查结论：REQUEST_CHANGES
+
+✓ 第 1 轮审查结论为 REQUEST_CHANGES。
+
+▸ 已在工作区修正 brew.py（拒绝 0 秒），用 --working 复查未提交的改动。
+$ python orch.py review --working
+  │ ▶ id=1207-012931-45f  agent=claude-review（Ctrl+C 中止）
+  │ 
+  │ ▶ [claude-review] 审查 feat/brew-card 第2轮
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py claude-review
+  │   2026-12-07T01:29:31+00:00
+  │ 
+  │ VERDICT: APPROVE
+  │ 计时长度的边界检查通过。
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:31+00:00
+  │ 
+  │ ✓ 1207-012931-45f  [claude-review]  done  用时 0s
+  │   输出：reviews/20261207-0129-feat_brew-card-r2.md
+  │   日志：logs/1207-012931-45f-claude-review.log
+  │   审查结论：APPROVE
+
+✓ 第 2 轮审查结论为 APPROVE。
+$ python orch.py review
+  │ ✗ 分支 feat/brew-card 已经审查了 2 轮（上限 2）。请人工决定；确实要再审就加 --force
+
+✓ 两轮护栏已拦截第 3 轮（退出码 2）。
+$ python orch.py review --force
+  │ ▶ id=1207-012932-2e3  agent=claude-review（Ctrl+C 中止）
+  │ 
+  │ ▶ [claude-review] 审查 feat/brew-card 第3轮
+  │   cmd: python <仓库>\examples\walkthrough\mock_agent.py claude-review
+  │   2026-12-07T01:29:32+00:00
+  │ 
+  │ VERDICT: APPROVE
+  │ 计时长度的边界检查通过。
+  │ 
+  │ ■ done  exit=0  2026-12-07T01:29:32+00:00
+  │ 
+  │ ✓ 1207-012932-2e3  [claude-review]  done  用时 0s
+  │   输出：reviews/20261207-0129-feat_brew-card-r3.md
+  │   日志：logs/1207-012932-2e3-claude-review.log
+  │   审查结论：APPROVE
+
+✓ 用 --force 放行第 3 轮，审查结论为 APPROVE。
+
+── 第 7 幕 · 清空归档与恢复 · 日常 ──
+$ python orch.py status -a
+  │ ID                 AGENT            类型       状态              用时  标题
+  │ 1207-012932-2e3    claude-review    review   ✓ done          0s  审查 feat/brew-card 第3轮  [APPROVE]
+  │ 1207-012931-45f    claude-review    review   ✓ done          0s  审查 feat/brew-card 第2轮  [APPROVE]
+  │ 1207-012930-194    claude-review    review   ✓ done          1s  审查 feat/brew-card 第1轮  [REQUEST_CHANGES]
+  │ 1207-012925-e76    deepseek         run      ■ stopped       3s  扫描全部历史配方
+  │ 1207-012923-0ee    codex            dispatch ✓ done          1s  电子秤归零
+  │ 1207-012923-85e    codex            dispatch ✓ done          0s  电子秤归零
+  │ 1207-012920-ad3    deepseek         dispatch ✓ done          0s  烘焙度与冲煮参数
+  │ 1207-012920-df1    gemini           dispatch ✓ done          0s  烘焙度与冲煮参数
+  │ 1207-012918-ee3    codex            dispatch ✗ failed        0s  分段注水提示  ↪ 额度用完，交给 deepseek
+  │ 1207-012918-f9a    deepseek         dispatch ✓ done          0s  分段注水提示
+  │ 1207-012917-2a1    gemini           run      ✓ done          1s  验收：复查
+  │ 1207-012916-84d    codex            dispatch ✓ done          0s  冲煮卡片返工
+  │ 1207-012915-a89    gemini           run      ✓ done          1s  验收：格式与文案
+  │ 1207-012914-b77    codex            dispatch ✓ done          0s  冲煮卡片
+  │ 1207-012912-a66    gemini           plan     ✓ done          0s  独立方案：给 brew 加上分段注水提示和冲煮卡片
+  │ 1207-012910-aea    selftest         run      ✓ done          2s  演习试音
+$ python orch.py clear --yes
+  │ 已清空 16 条记录（归档 20261207-012933-d24）。要恢复：python orch.py clear --restore 20261207-012933-d24
+
+✓ 已归档 16 条运行记录（plans/、receipts/、reviews/ 原样保留）。
+$ python orch.py clear --restore 20261207-012933-d24
+  │ 已恢复 16 条记录。
+
+✓ 已从批次 20261207-012933-d24 恢复 16 条运行记录。
+
+━━ 演习完成 (๑•̀ㅂ•́)و✧ ━━
+模式  模拟（mock · 0 费用） · 总耗时 24.3 秒
+覆盖  8 / 8 幕 · 32 次 orch 调用 · 16 条运行记录 · 4 条任务线 · 3 轮审查
+沙盒  <沙盒>（退出后保留）
