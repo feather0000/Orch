@@ -57,8 +57,10 @@ def act(role, effort, prompt):
     if cue == "slow":
         run_id = os.environ.get("ORCH_RUN_ID")
         stop = Path(".orch/runs") / f"{run_id}.stop" if run_id else None
+        # 上限 120 秒：没有 run id、或导演脚本被硬杀没来得及 stop 时，不留下一直写日志的孤儿进程。
+        deadline = time.monotonic() + (120 if stop else 3)
         count = 0
-        while stop is None or not stop.exists():
+        while (stop is None or not stop.exists()) and time.monotonic() < deadline:
             count += 1
             print(f"扫描配方 · 第 {count} 批", flush=True)
             time.sleep(0.5)

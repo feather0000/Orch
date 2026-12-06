@@ -89,16 +89,18 @@ def workdir(path):
 def remove_sandbox(root):
     root = workdir(root)
 
-    def remove_readonly(action, name, error):
-        exc = error[1]
+    def remove_readonly(action, name, exc):
+        if isinstance(exc, tuple):  # onerror 传 exc_info 三元组，onexc 直接传异常
+            exc = exc[1]
         if (os.name != "nt" or not isinstance(exc, PermissionError)
                 or not Path(name).resolve().is_relative_to(root)):
             raise exc
         os.chmod(name, stat.S_IREAD | stat.S_IWRITE)
         action(name)
 
-    # Git objects may be read-only on Windows. onerror also works on Python 3.11.
-    shutil.rmtree(root, onerror=remove_readonly)
+    # Windows 上 git 对象是只读的。3.12 起用 onexc，onerror 已弃用。
+    key = "onexc" if sys.version_info >= (3, 12) else "onerror"
+    shutil.rmtree(root, **{key: remove_readonly})
 
 
 def select_port(requested):
@@ -332,9 +334,14 @@ class Demo:
     def prologue(self):
         start = time.monotonic()
         self.orch("init")
-        self.orch("doctor")
+        doctor = self.orch("doctor")
         self.orch("run", "selftest", "演习试音")
-        self.mark(f"✓ 环境就绪，试音 4 行通过（耗时 {time.monotonic() - start:.1f} 秒）。")
+        elapsed = f"耗时 {time.monotonic() - start:.1f} 秒"
+        if "全部就绪" in doctor:
+            self.mark(f"✓ 环境就绪，试音通过（{elapsed}）。")
+        else:
+            missing = sum(line.lstrip().startswith("✗") for line in doctor.splitlines())
+            self.mark(f"⚠ 环境检查有 {missing} 项未就绪，见上面的 ✗；试音通过（{elapsed}）。")
 
     def plan(self):
         prompt = "给 brew 加上分段注水提示和冲煮卡片"
@@ -412,8 +419,11 @@ class Demo:
         self.mark("↩ 复杂单到此停止分派（退出码 4），由主控接着处理。")
         self.orch("quota")
         self.orch("quota", "--clear", "codex")
-        quota = json.loads((self.root / ".orch/quota.json").read_text(encoding="utf-8"))
-        require("codex" not in quota, "Codex 额度冷却标记未清除。")
+        try:
+            quota = json.loads((self.root / ".orch/quota.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise DemoError(f"读不到额度记录 .orch/quota.json（{error}）。前面的 Codex 交接可能没有写下冷却标记。")
+        require("codex" not in quota, "quota --clear codex 之后，额度记录里仍有 codex 的冷却标记。")
 
     def escalation(self):
         self.mark("▸ 这张单标了「档位：轻」，低档跑不动就自动换高一档重跑。")
@@ -623,7 +633,10 @@ def main():
     selected = args.only
     live = args.mode == "live"
     if live:
+        dropped = [act for act in selected if act not in (0, 1, 2, 6, 7)]
         selected = [act for act in selected if act in (0, 1, 2, 6, 7)]
+        if dropped and selected:
+            print(f"真跑模式跳过第 {'、'.join(map(str, dropped))} 幕（只支持第 0、1、2、6、7 幕）。")
         if not selected:
             print("所选幕次没有真跑内容。真跑模式只支持第 0、1、2、6、7 幕，请调整 --only 或改用 --mode mock。")
             return 0

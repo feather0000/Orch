@@ -145,6 +145,18 @@ class PartialAndFailure(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertTrue(keep.exists(), "--workdir 指向非演习目录时不应删除其中的文件")
 
+    def test_rebuilds_own_sandbox_and_clean_removes_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sb = Path(tmp) / "sb"
+            first = run_demo(sb, "--only", "0")
+            self.assertEqual(first.returncode, 0, first.stdout[-2000:])
+            leftover = sb / "leftover.txt"
+            leftover.write_text("上一次留下的", encoding="utf-8")
+            # 第二次跑同一个沙盒：带 .orch-demo 标记，要能清掉重建（含只读的 git 对象）
+            second = run_demo(sb, "--only", "0", "--clean")
+            self.assertEqual(second.returncode, 0, second.stdout[-2000:] + second.stderr[-2000:])
+            self.assertFalse(sb.exists(), "--clean 退出后应删除沙盒")
+
     def test_command_echo_is_short(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = run_demo(Path(tmp) / "sb", "--only", "0")
